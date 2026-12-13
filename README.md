@@ -1,10 +1,10 @@
-# TME 441 · Finding, lifting and flipping a box
+# TME 441 Milestone 3 · Finding, lifting and flipping a box
 
-Our first successful pickup started with someone putting the box exactly under the claw. Getting the robot to put itself in that same position turned out to be the harder problem. The camera points straight ahead, the claw sits to its left, and the camera loses the box just when the claw needs to close.
+Our first pickup worked when we placed the box under the claw by hand. The harder problem was getting the robot to line itself up. The camera points straight ahead, the claw sits to its left, and the camera loses the box just when the claw needs to close.
 
-For Milestone 3 we used a HuskyLens to pick a heading, an ultrasonic sensor to judge the last few centimetres, and wheel encoders to move the claw into place. Then we coordinated a servo, a winch and the drive wheels to tip the box over.
+Our Arduino Mega 2560 uses a HuskyLens to find the box, an ultrasonic sensor to judge the last few centimetres and wheel encoders to line up the claw. Then we coordinated a servo, a winch and the drive wheels to tip the box over.
 
-[Clone and upload](#clone-and-upload) · [Wiring](#hardware-and-wiring) · [Commands](#serial-monitor-commands) · [Repeat the experiment](#repeat-the-experiment) · [Milestone 4](https://github.com/Reen06/tme441-milestone-4)
+[Arduino sketch](tme441-milestone-3.ino) · [Clone and upload](#clone-and-upload) · [Wiring](#hardware-and-wiring) · [Commands](#serial-monitor-commands) · [Repeat the experiment](#repeat-the-experiment) · [Milestone 4](https://github.com/Reen06/tme441-milestone-4)
 
 ## How we got the claw over the box
 
@@ -28,7 +28,7 @@ $$
 r = \frac{3489/h-3}{\cos\beta}
 $$
 
-A tag left of centre gives a positive bearing. We turn through 70% of the error, capped at 10° per correction. Three readings within ±2° let the robot drive forward. The camera fit depends on the lens and printed tag size. The front sensor supplies the actual 5.5 cm stopping distance.
+A tag left of centre gives a positive bearing. We turn through 70% of the error, capped at 10° per correction. Three readings within ±2° let the robot drive forward. The camera fit depends on the lens and printed tag size. The robot brakes when the front ultrasonic sensor reads 5.5 cm or less.
 
 We first tried circling the box to square up with it. The robot lost sight of the tag. Instead, [driveToBox()](navigation.ino) commands 8.5 cm of travel from the stop, allowing 5.5 cm to close the gap and 3 cm to push. We back up 35 cm and measure again because the push can shift the box sideways.
 
@@ -38,7 +38,7 @@ The robot has no sideways drive. In [moveToGrabPosition()](claw.ino) we reverse 
 
 [moveWheels()](driving.ino) takes left and right distances in cm and a speed ceiling in cm/s. It returns false on a stall or timeout. Each wheel has its own encoder target. The [speed controller](motor_control.h) updates every 20 ms with proportional and integral gains of 0.1 and 0.001. The derivative gain is zero.
 
-We used 8 cm wheels, 1,632.67 counts per turn and a 17.5 cm track. For a signed encoder change $\Delta n$, wheel travel is $\Delta s = \pi(8)\Delta n/1632.67$ cm. [updateOdometry()](odometry.ino) tracks the axle midpoint and uses $(\Delta s_R-\Delta s_L)/17.5$ radians for the change in heading. A 90° turn asks each wheel to travel about 13.74 cm in opposite directions.
+We used 8 cm wheels, 1,632.67 encoder counts per wheel revolution and a 17.5 cm track. For a signed encoder change $\Delta n$, wheel travel is $\Delta s = \pi(8)\Delta n/1632.67$ cm. [updateOdometry()](odometry.ino) tracks the axle midpoint and uses $(\Delta s_R-\Delta s_L)/17.5$ radians for the change in heading. A 90° turn asks each wheel to travel about 13.74 cm in opposite directions.
 
 ### Tip the box while backing away
 
@@ -53,11 +53,11 @@ git clone https://github.com/Reen06/tme441-milestone-3.git
 cd tme441-milestone-3
 ```
 
-1. Open [tme441-milestone-3.ino](tme441-milestone-3.ino) in Arduino IDE 2. Keep the folder name as cloned. All the sketch tabs and local headers are already together.
+1. Open [tme441-milestone-3.ino](tme441-milestone-3.ino) in Arduino IDE 2. Keep the cloned folder name so it matches the main sketch. The other tabs and local headers open alongside it.
 2. In Boards Manager, install **Arduino AVR Boards** if missing and choose **Arduino Mega or Mega 2560** with the ATmega2560. The AVR core supplies EEPROM.
-3. In Library Manager, install **Encoder** by Paul Stoffregen and **Servo** by Arduino if missing. Add [DFRobot HUSKYLENS 1.0.1](https://raw.githubusercontent.com/Reen06/TME441/fa782549cf82d1ae8d1f6ea4c44ae7661c0c63a5/stages/Milestone%202/reference/HUSKYLENSArduino/HUSKYLENS.zip) using **Sketch → Include Library → Add .ZIP Library**. The link points to our course archive. The original sketch did not pin the other library versions.
+3. In Library Manager, install **Encoder** by Paul Stoffregen and **Servo** by Arduino if missing. Add [DFRobot HUSKYLENS 1.0.1](https://raw.githubusercontent.com/Reen06/TME441/fa782549cf82d1ae8d1f6ea4c44ae7661c0c63a5/stages/Milestone%202/reference/HUSKYLENSArduino/HUSKYLENS.zip) using **Sketch → Include Library → Add .ZIP Library**. This ZIP comes from the course archive. We did not record exact versions of Encoder and Servo.
 4. Disconnect drive power for the first upload, keep the claw clear and select the Mega's USB port. Click **Verify**, then **Upload**. Close other programs using that port first.
-5. Open Serial Monitor at **9600 baud** with **Newline** or **Both NL & CR**. Confirm the startup banner reads `MILESTONE 3`. On reset, send `pos` during the five-second countdown to stay in the menu. Without input the robot starts automatically.
+5. Open Serial Monitor at **9600 baud** with **Newline** or **Both NL & CR**. Confirm the startup banner reads `MILESTONE 3`. On reset, send `pos` during the five-second countdown to stay in the menu. **Without input, the robot starts automatically.**
 
 > **Before a floor test**
 >
@@ -77,7 +77,7 @@ We used two independently driven wheels with quadrature encoders. A front-facing
 | Arm servo | 6 | Signal, 0% closed and 100% open |
 | 28BYJ-48 winch via ULN2003 | 24, 25, 26, 27 | IN1 through IN4, 2,048 full steps per output revolution |
 
-These are signal connections. Match the motor drivers and supplies to the actuators and use a common signal ground. The project files don't specify a battery, driver model for the wheels, or a complete power schematic.
+The table covers signal wiring. Choose motor drivers and power supplies that match your actuators and use a common signal ground.
 
 ### Establish the claw reference
 
@@ -112,7 +112,7 @@ Send one line at a time, with single spaces and decimal points. The [parser](cla
 | `flip test` | Pick up, drop, reverse, correct heading and flip once. Wheels move. |
 | `run` | From startup, leave the menu and continue into the program. After a serial stop or a completed run, restart the sketch with a new countdown. |
 
-**During a run** the line that causes a stop is consumed. Wait for `STOPPED.` and the menu, then send a new command. There is no resume at the interrupted step. A restart clears live tuning. Opening the monitor may also reset the board.
+During a run, the firmware discards the line that triggered the stop. Wait for `STOPPED.` and the menu, then send a new command. There is no resume at the interrupted step. A restart clears live tuning. Opening the monitor may also reset the board.
 
 ### Tuning without recompiling
 
@@ -124,7 +124,7 @@ These commands change settings in RAM. Use `pos` to inspect them and copy the va
 | `flip arm start 55`, `flip arm end 0`, `flip arm time 2` | Start %, end % and requested seconds for the arm. |
 | `flip assy start 0`, `flip assy end 0.5`, `flip assy time 0.5` | Start rev, end rev and requested seconds for the winch. Targets are limited by `assy` during motion. |
 | `flip back at 60`, `flip back cm 5` | Start reversing at 60% of arm travel. Reverse 5 cm. Ranges are 0–100% and 0–20 cm. |
-| `fstep 11`, `fturn 2` | Retreat after release in cm (0–50), then turn in degrees (−45 to +45, positive counterclockwise). Applies to the full sequence, not a single `flip`. |
+| `fstep 11`, `fturn 2` | Retreat after release in cm (0–50), then turn in degrees (−45 to +45, positive counterclockwise). A single `flip` skips this retreat and turn. |
 
 ## Repeat the experiment
 
@@ -139,11 +139,11 @@ These commands change settings in RAM. Use `pos` to inspect them and copy the va
    ```
 
 4. **Try one flip.** On a clear floor, reposition the box under the claw. Send `flip test` and watch the top face. If the box slips, check grip height and gear alignment before changing the timing.
-5. **Try the whole sequence.** Start with the box visible and leave space for the 35 cm retreat and turns. Send `run` from the startup menu. Look for `Tag detected: 10`, `Arrival confirmed` and `Nudging the box square.` The second approach should end with the lateral shift. `Program finished.` also prints after an early return, so check the preceding messages and the box itself.
+5. **Try the whole sequence.** Start with the box visible and leave space for the 35 cm retreat and turns. Send `run` from the startup menu. With the default ID, look for `Tag detected: 10`, `Arrival confirmed` and `Nudging the box square.` The second approach should end with the lateral shift. `Program finished.` also prints after an early return, so check the preceding messages and the box itself.
 
 ## What we observed
 
-Our [December testing log](https://github.com/Reen06/TME441/blob/2d2520ea4592cf21077f151fcd741a3b7ea96b0c/stages/Milestone%203/TESTING_LOG.md) records a successful hand-positioned pickup, release and flip. It leaves the full autonomous sequence unconfirmed and gives no repeatability figure.
+Our [Milestone 3 testing log](https://github.com/Reen06/TME441/blob/2d2520ea4592cf21077f151fcd741a3b7ea96b0c/stages/Milestone%203/TESTING_LOG.md) records a successful hand-positioned pickup, release and flip. We tested the approach and the flip separately. The log does not establish an end-to-end success rate.
 
 - At about 45° the box corner could catch on the ultrasonic sensor during the push. The robot has no check for successful squaring.
 - At 7.5–17.5 cm the camera sometimes saw the top tag too. The sketch backs out of that band before searching. A start at 5 cm remains a blind spot.
